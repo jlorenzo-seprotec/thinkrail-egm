@@ -103,13 +103,25 @@ modules: no table row, no server spec.
 `goldfish_round` calls `ctx.executeTool("Agent", { subagent_type, task })` once per
 reviewer, up to `concurrency` at a time. This is the native pi-subagents tool:
 it creates a hidden child session, passes `task` verbatim, and returns only the
-child's final text. The brief contains the target path, absolute line range,
-standard (the path to one document standard, e.g. zoom-out-standard.md, tracked against resources/document_standards/ — see module-catalog for stage->standard mapping), approved context paths (the explicit allowlist of at most 20 files), the declared `extraContext` report paths of an earlier stage, rules, and output contract. It never
-contains the parent conversation, raw reviewer transcripts, or the run history:
+child's final text. The brief carries the target path, the resolved absolute line
+range, an excerpt of that span as a convenience copy the reviewer is told to
+re-read, the stage's document standard (its path under
+`resources/document_standards/`, e.g. `zoom-out-standard.md`, and its text, so
+judgement does not depend on another read — see module-catalog for the
+stage->standard mapping), the approved context *paths* only (the explicit
+allowlist of at most 20 files), the declared `extraContext` report paths of an
+earlier stage, the rules, and the output contract. It never contains the parent
+conversation, raw reviewer transcripts, or the run history:
 the only earlier-stage material a brief can carry is a report file whose path
 the stage declares in `extraContext` (stage 4 reads stage 1's
 `zoom_out_report.md`), and that path is added to the allowlist rather than
 replacing it.
+
+The excerpt is never a substitute for the file: it is `truncate`d to 0.55 ×
+`MAX_BRIEF_CHARS` (120 000, so 66 000 characters) with a 20 000-character floor,
+and it is introduced by an instruction to re-read the target, because the file
+wins if the two differ. The standard's text is capped separately at
+`MAX_STANDARD_CHARS` (40 000).
 
 Before dispatch the tool re-reads every persona definition and requires its
 `tools` allowlist to be a subset of `read, grep, find, ls, spec_search,
