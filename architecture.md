@@ -54,10 +54,14 @@ The runtime host is **pi** (this ThinkRail extension loads into a pi session thr
 Tools, slash commands, and skill packages). Agents are discovered from pi's agent
 search dirs; skills (`disable-model-invocation: true`) become slash commands via
 `skillPackages`; telemetry never leaves the local run. Pi and ThinkRail define how
-slash commands, skills, Agent tool, and read-only tool subsets surface; the host
-manifest (`thinkrail.api: 1.0`) gates loading.
+slash commands, skills, Agent tool, and read-only tool subsets surface. Loading is gated by the host
+manifest in this extension's `package.json` (`thinkrail.api: "1.0"`). The seven extension tools are
+`goldfish_reviewers`, `goldfish_review_start`, `goldfish_round`, `goldfish_stage`,
+`goldfish_resolve`, `goldfish_status`, and `spec_drift_scan`, plus four slash aliases.
 
-## Review stages (authoritative roster in `skills/goldfish-review/SKILL.md`)
+## Review stages
+
+SKILL.md is the authoritative roster; `module-catalog` (`server/catalog.ts`) mirrors it as the extension's runtime definition and keeps reviewers, stages, and standard paths aligned.
 
 | Stage | Reviewers |
 | --- | --- |
@@ -100,7 +104,7 @@ modules: no table row, no server spec.
 reviewer, up to `concurrency` at a time. This is the native pi-subagents tool:
 it creates a hidden child session, passes `task` verbatim, and returns only the
 child's final text. The brief contains the target path, absolute line range,
-standard path, approved context paths, rules, and output contract. It never
+standard (the path to one document standard, e.g. zoom-out.md, tracked against resources/document_standards/ — see module-catalog for stage->standard mapping), approved context paths (the explicit allowlist of at most 20 files), rules, and output contract. It never
 contains the parent conversation, earlier reviewer output, or the run history.
 
 Before dispatch the tool re-reads every persona definition and requires its
@@ -118,7 +122,7 @@ the round not clean.
 
 ## State
 
-A run is one directory:
+Operations `accept-incomplete` (early stop with a ≥10-character reason) and `conclude` (finalize and mark in-progress stages skipped) are owned by `module-stage` (`server/stage/SPEC.md`). A run is one directory:
 
 ```text
 .thinkrail/context/goldfish/<runId>/
@@ -139,14 +143,19 @@ State is written with write-temp-then-rename. A run is addressed by `runId`;
 without any in-memory state. A checkpoint records a pause (trigger: not clean,
 approaching cap, churn, converged, manually unverified) with reason and stage,
 and offers `goldfish_round` (resume, next round) only after explicit confirmation;
-the state diagram models it as RoundRecorded or RoundDone -> Checkpoint.
+the state diagram models it as RoundRecorded -> Checkpoint.
 The target's SHA-256 is stored with every round; a changed hash re-resolves
-target's SHA-256 is stored with every round; a changed hash re-resolves
 the semantic range (a heading- or anchor-bounded line span, resolved by `module-text` at
 `server/text/SPEC.md` via quote, heading, explicit, or full-file resolution, then clamped) and
-relocates each finding by its quoted text, falling back to its heading, then marks it stale. The
-report inventory is generated per stage from that same state, each report is backed up via
-`module-security` (`backupFile`), and raw reviewer outputs are retained alongside.
+relocates each finding by its quoted text, then by its heading; if neither relocation succeeds,
+it marks the finding stale.
+A `report inventory` is the per-stage set of reports and raw outputs produced from run
+state; the report inventory is generated per stage from that same state, each report is
+backed up via `module-security` (`backupFile`), and raw reviewer outputs are retained
+alongside. Report filenames map by stage: `round-<n>_review.md` per round,
+`zoom_out_report.md`, `comprehension_report.md`, `critic_report.md`,
+`intermediate_zoom_out_report.md`, `implementation_readiness_report.md`, and
+`consolidated_review_report.md` (final).
 
 ```mermaid
 stateDiagram-v2
@@ -181,11 +190,8 @@ markdown finding layout when the JSON is absent, and records `unstructured`
 `Blocker | Major | Minor`; an upstream `Nit` becomes `Minor` with the original
 kept in `sourceSeverity`.
 
-Raw reviewer finding IDs are `<reviewer>-r<round>-<n>`. A repeated finding keeps
-the first ID and records `occurrences`, `lastRound`, and `aliases`. Identity is
-`reviewer + normalized scope overlap + normalized title similarity`; this is
-deliberately conservative, because merging two real findings is worse than
-showing both.
+Raw finding identity, occurrence tracking, merge, reopen, and stale-relocation
+mechanics are owned by `module-findings` (`server/findings/SPEC.md`).
 
 A finding stays open after a PROPOSE FIX until the approved edit is applied; it
 becomes `resolved` only on `applied: true`. `contested`, `declined`, and
@@ -214,9 +220,8 @@ must carry the full set:
   searched file, and that search is repeated by the tool.
 
 Failures become `rejected` (false — the citation did not reproduce, so the claim is dropped
-but retained in the appendix) or `unverifiable` (line-only — the evidence narrowed to an unreadable
-or unreproducible line citation, so only the cited lines survive, against scalar entries in report
-appendices). Rejected
+but retained in the appendix) or `unverifiable` (only the cited line can be located, so
+the description and scalar evidence values survive instead of a quoted span). Rejected
 findings never enter the report body; they appear in an appendix. Six
 categories: `missing_feature`, `incomplete_model`, `logic_shortcut`,
 `architectural_divergence`, `undocumented_logic`, `stale_reference`.
