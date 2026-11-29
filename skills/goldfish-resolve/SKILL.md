@@ -16,8 +16,11 @@ document without an approved edit.
 Call `goldfish_status` with the run id from the arguments. With none, use the latest run. Show:
 
 - the target and stage,
+- escalated findings first in the open list — each one is a decision the run is waiting on,
 - each open finding: id, severity, title, location, excerpt, rationale,
-- which findings are reopened or have multiple reporters,
+- which findings have multiple reporters (`Also reported by`),
+- which open findings a recurrence reopened — the last round report lists them under
+  `## Reopened after an applied fix`,
 - any finding that is stale because the document changed.
 
 If there are no open findings, say so and offer `goldfish_stage` to advance or run one more clean

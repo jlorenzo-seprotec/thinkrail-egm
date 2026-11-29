@@ -44,7 +44,8 @@ For the next pending document:
 4. **Write each finding with evidence:**
    - `doc`: the line and a short verbatim quote. No quote means the finding is unverifiable.
    - `evidence`: one or more `{ path, startLine, endLine, quote, symbol }` entries. Quote the code at
-     the line you cite. The tool re-reads it and rejects a mismatch.
+     the line you cite. The tool re-reads it and rejects a mismatch; code evidence that carries only a
+     line, with no quoted text, is rejected rather than verified.
    - `expectedAbsent`: for `missing_feature`, the symbol and the paths searched. The tool repeats the
      search; if the symbol exists, the claim is rejected.
    - `description`, `expected`, `actual`, `suggestion`, and an honest severity.
@@ -54,7 +55,9 @@ For the next pending document:
    - **rejected** — the evidence did not reproduce. Fix the citation and re-record, or drop the
      claim. A re-record replaces that document's earlier findings, so send the corrected full set,
      not only the changed finding. Never argue a rejected finding into the report by hand.
-   - **unverifiable** — line-only or no quote. It stays marked as such; prefer fixing the evidence.
+   - **unverifiable** — the *document* citation is line-only or has no quote, so it stays marked as
+     such. Code evidence is not treated that way: a citation with only a line is rejected outright,
+     because there is no quoted text to re-read. Prefer fixing the evidence.
 6. Move to the next pending document.
 
 Do not summarize several documents into one `record` call, and do not analyze a document you have

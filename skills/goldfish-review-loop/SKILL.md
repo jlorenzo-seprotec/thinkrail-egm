@@ -53,7 +53,7 @@ Repeat until the stage converges or the user stops it:
 
    | Rule | Meaning |
    |---|---|
-   | Clean round | no open Blocker or Major, no stale finding, and every reviewer completed with structured output |
+   | Clean round | no open Blocker or Major, no stale finding, no finding awaiting an `escalate` decision, and every reviewer completed with structured output |
    | Converged | two consecutive clean rounds |
    | Round cap | five rounds per stage; the tool refuses a sixth |
    | Churn | a new finding overlaps the scope of a fix applied after the previous round — stop and ask |
@@ -67,7 +67,7 @@ Repeat until the stage converges or the user stops it:
 
 All state is JSON under `.thinkrail/context/goldfish/<runId>/`. There is no in-memory state to lose.
 In a later chat, call `goldfish_status` with the run id; it returns the stage, rounds, checkpoint,
-open findings, and report paths. Continue from the current round — do not restart the stage, and do
+open findings, and the run directory. Continue from the current round — do not restart the stage, and do
 not renumber findings.
 
 The source of truth is the run directory; never edit `state.json` by hand.
@@ -79,14 +79,15 @@ The source of truth is the run directory; never edit `state.json` by hand.
 - **Reviewer missing or writable** — stop, or run only the reviewers that pass if the user accepts a
   partial round. The report records what was not run.
 - **Timeout** — the reviewer is marked `timeout`, the round is not clean, and the raw output (if any)
-  is kept. The tool already retried the call once; a second failure is final. Ask before another
-  round rather than retrying in a loop.
+  is kept. A timeout is final and is not retried; only a failed call is retried once. Ask before
+  another round rather than retrying in a loop.
 - **Unstructured output** — the run is not clean; the tool does not parse prose into findings. Tell
   the user, inspect the saved raw output, and re-run the whole stage in a later round if it is worth
   another attempt. A `reviewers` override can gather evidence, but its omissions always make the
   round not clean, so it can never converge on its own. Do not hand-parse the prose.
-- **Document changed** — the next round re-resolves the range and relocates findings by quote, then
-  heading, then marks them stale. A stale finding is still open and makes the round not clean; show
+- **Document changed** — the next round re-resolves the range and relocates each open or escalated
+  finding by quote, then heading, then marks it stale; a finding with a closed decision keeps the
+  location the reviewer saw. A stale finding is still open and makes the round not clean; show
   it in `goldfish_status` and decide it explicitly.
 
 ## Anti-patterns

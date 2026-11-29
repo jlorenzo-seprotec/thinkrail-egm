@@ -63,9 +63,11 @@ For each stage:
 
 After the last stage, `goldfish_stage` writes `consolidated_review_report.md`. It contains:
 
-- the summary and severity sections,
-- the traceability matrix from finding to document location,
-- the resolution ledger with reasons,
+- the summary,
+- the escalated findings first, in their own section — each one is a decision only you can make,
+- the severity sections, then the stale, resolved, and contested-or-declined groups,
+- the stage table and the traceability matrix from finding to document location,
+- the finding detail and the resolution ledger with reasons,
 - the reviewer runs, including any that failed or were not run,
 - the finalization line.
 
