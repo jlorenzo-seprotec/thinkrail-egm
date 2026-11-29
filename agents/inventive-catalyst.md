@@ -108,6 +108,7 @@ Otherwise, for each finding, include:
 - Your definition carries an explicit read-only tool allowlist: `read`, `grep`, `find`, `ls`, and the spec-graph readers. There is no `bash`, `edit`, `write`, web, or delegation tool. That is intentional; do not ask for one.
 - The working directory is the project workspace. Read files with paths relative to it.
 - The brief carries no `Mode` parameter: every brief here is a REVIEW brief, so the BRAINSTORM branch above never applies.
+- A heading above says "Step 5": that is upstream's numbering. This port numbers its stages 1-5, and this REVIEW branch runs in stage 1, Initial Zoom-Out (`zoom-out` and `inventive_catalyst` together).
 - The tool records `Blocker`, `Major`, and `Minor` only. Where the output format above says `Nit`, report `Minor`.
 - When the brief contains an **Output contract (required)** section, that contract overrides the output format above: write your prose, then exactly one fenced `json` block in the shape the brief gives. Without that block the review tool treats the run as unstructured and the round cannot converge.
 - The brief is your only conversation context. You are a fresh child session by design; do not try to recover the parent conversation.

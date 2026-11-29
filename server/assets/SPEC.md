@@ -23,6 +23,10 @@ Resolve installed read-only reviewer agent definitions and surface their availab
   read-only allowlist, the absent `Mode` parameter, the `Blocker | Major | Minor`
   vocabulary, and the JSON output contract. Upstream's `Nit` stays in its prose;
   the adapter maps it to `Minor`.
+- The adapter block is identical across the eight personas except where a body
+  names something the port renumbers: `inventive-catalyst` labels its REVIEW
+  branch "Step 5", upstream's numbering, so its block adds one bullet placing
+  that branch at stage 1. Upstream prose is never edited to match the port.
 
 ## Invariants
 
