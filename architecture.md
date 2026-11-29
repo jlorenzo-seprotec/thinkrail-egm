@@ -24,9 +24,7 @@ flowchart LR
   end
 
   subgraph Child["Fresh child sessions (Goldfish)"]
-    P1["egm-zoom-out\nread-only"]
-    P2["egm-design\nread-only"]
-    P3["egm-implementation-readiness\nread-only"]
+    P["N fresh child sessions (read-only): N = number of reviewers in that stage's roster; dispatched up to concurrency at a time"]
   end
 
   subgraph Disk["Workspace artifacts"]
@@ -38,12 +36,8 @@ flowchart LR
   U --> S
   S --> T
   T -->|"ctx.executeTool('Agent')"| A
-  A -->|"fresh session, task = brief only"| P1
-  A --> P2
-  A --> P3
-  P1 -->|"report text"| A
-  P2 --> A
-  P3 --> A
+  A -->|"fresh session, task = brief only"| P
+  P -->|"report text"| A
   A -->|"final text, no transcript"| T
   T --> ST
   T --> RP
@@ -52,10 +46,32 @@ flowchart LR
   T -->|"findings, convergence, evidence"| S
 ```
 
+
+
+## Platform
+
+The runtime host is **pi** (this ThinkRail extension loads into a pi session through
+Tools, slash commands, and skill packages). Agents are discovered from pi's agent
+search dirs; skills (`disable-model-invocation: true`) become slash commands via
+`skillPackages`; telemetry never leaves the local run. Pi and ThinkRail define how
+slash commands, skills, Agent tool, and read-only tool subsets surface; the host
+manifest (`thinkrail.api: 1.0`) gates loading.
+
+## Review stages (authoritative roster in `skills/goldfish-review/SKILL.md`)
+
+| Stage | Reviewers |
+| --- | --- |
+| 1. Initial Zoom-Out | `zoom_out`, `inventive_catalyst` |
+| 2. Comprehension | `comprehension` |
+| 3. Design Critique | `design`, `structural`, `style` |
+| 4. Intermediate Zoom-Out | `zoom_out` |
+| 5. Implementation Readiness | `implementation_readiness`, `codebase_details`, `style` |
+
 ## Layers
 
 `server/` is fourteen modules; each has one row below and one child spec at
-`server/<module>/SPEC.md`, so those specs extend this table rather than restate it.
+`server/<file-stem>/SPEC.md` (for example, `server/security/SPEC.md` for
+`server/security.ts`), so those specs extend this table rather than restate it.
 
 | Module | File | Layer | Owns | Does not own |
 | --- | --- | --- | --- | --- |
@@ -66,7 +82,7 @@ flowchart LR
 | `module-review` | `server/review.ts` | Review engine | round orchestration: briefs, dispatch, ingest, clean/churn/convergence, persistence | stage legality, report prose, persona contents |
 | `module-findings` | `server/findings.ts` | Review engine | output parsing, severity normalization, finding identity, merge, reopen, stale relocation | dispatch, convergence rules |
 | `module-stage` | `server/stage.ts` | Review engine | legal stage transitions, resolution decisions, accept-incomplete, conclude | dispatch, rendering, persona contents |
-| `module-drift` | `server/drift.ts` | Drift engine | document discovery, evidence verification, per-document recording, drift report write | deciding what counts as drift, editing code |
+| `module-drift` | `server/drift.ts` | Drift engine | document discovery, evidence verification, per-document recording, drift report write | deciding what counts as drift (skill/persona), editing code |
 | `module-state` | `server/state.ts` | State | run and scan layout, id validation, atomic JSON load/save, run enumeration | state interpretation, transitions |
 | `module-security` | `server/security.ts` | Security | path confinement, secret exclusion, redaction, byte caps, atomic write primitives, workspace walk | state schemas, tool permissions |
 | `module-types` | `server/types.ts` | Foundation | shared types and exported constants (`Severity`, `ReviewState`, `DriftScanState`, `STAGE_IDS`,…) | behaviour of any kind |
@@ -89,8 +105,10 @@ contains the parent conversation, earlier reviewer output, or the run history.
 
 Before dispatch the tool re-reads every persona definition and requires its
 `tools` allowlist to be a subset of `read, grep, find, ls, spec_search,
-spec_grep, spec_get, spec_graph`. A definition that can write, run bash, fetch
-the web, or delegate is refused. A missing definition is an error, never a
+spec_grep, spec_get, spec_graph`. The spec_* entries are the project's spec-graph
+lookup tools (search, grep, get, and graph traversal of spec ids, ids, links), so
+a read-only reviewer can read both filesystem and spec files. A definition that
+can write, run bash, fetch the web, or delegate is refused. A missing definition is an error, never a
 generic fallback: an unnamed child is not a Goldfish.
 
 Each call carries an `AbortSignal`; on timeout the tool aborts the Agent call
@@ -118,9 +136,17 @@ A run is one directory:
 
 State is written with write-temp-then-rename. A run is addressed by `runId`;
 `goldfish_status` and every mutating tool accept it, so a later chat resumes
-without any in-memory state. The target's SHA-256 is stored with every round;
-a changed hash re-resolves the semantic range and relocates each finding by
-its quoted text, falling back to its heading, then marks it stale.
+without any in-memory state. A checkpoint records a pause (trigger: not clean,
+approaching cap, churn, converged, manually unverified) with reason and stage,
+and offers `goldfish_round` (resume, next round) only after explicit confirmation;
+the state diagram models it as RoundRecorded or RoundDone -> Checkpoint.
+The target's SHA-256 is stored with every round; a changed hash re-resolves
+target's SHA-256 is stored with every round; a changed hash re-resolves
+the semantic range (a heading- or anchor-bounded line span, resolved by `module-text` at
+`server/text/SPEC.md` via quote, heading, explicit, or full-file resolution, then clamped) and
+relocates each finding by its quoted text, falling back to its heading, then marks it stale. The
+report inventory is generated per stage from that same state, each report is backed up via
+`module-security` (`backupFile`), and raw reviewer outputs are retained alongside.
 
 ```mermaid
 stateDiagram-v2
@@ -140,6 +166,14 @@ stateDiagram-v2
 ```
 
 ## Findings
+
+`PROPOSE FIX` is the Elephant-Skill first-pass resolution state: the reviewer
+proposes a small concrete edit; the skill asks the user to approve it; the
+Elephant applies the edit to the author's document and then calls `resolveFinding`
+with `applied: true`, which terminal-stamps it `resolved`. Approval alone records
+a proposal and leaves the finding open; applied alone reuses the prior approval
+and edit. The same state taxonomy applies to `contested`, `declined`, and
+`escalated` (all terminal; escalation still blocks convergence).
 
 Reviewers return prose plus one fenced JSON block. The parser also accepts a
 markdown finding layout when the JSON is absent, and records `unstructured`
@@ -166,9 +200,9 @@ overlaps an applied fix from the previous round; the loop stops and asks.
 ## Drift evidence
 
 `spec_drift_scan` is a four-action state machine: `start`, `record`, `finalize`,
-`status`. `start` discovers documents (files with spec frontmatter rank first,
-then README and design documents, bounded and symlink-checked) and freezes the
-list. `record` accepts exactly one document's findings and re-reads every citation;
+`status`. `start` discovers documents (files with a recognised spec frontmatter
+header, `id` plus `type`, rank first; then README and design documents), bounded
+at 200 discovered documents and 1200 walks, symlink-checked, and freezes the list. `record` accepts exactly one document's findings and re-reads every citation;
 re-recording a document replaces that document's earlier findings, so a correction
 must carry the full set:
 
@@ -179,7 +213,10 @@ must carry the full set:
 - `expectedAbsent` findings must name a symbol that is absent from every
   searched file, and that search is repeated by the tool.
 
-Failures become `rejected` (false) or `unverifiable` (line-only). Rejected
+Failures become `rejected` (false — the citation did not reproduce, so the claim is dropped
+but retained in the appendix) or `unverifiable` (line-only — the evidence narrowed to an unreadable
+or unreproducible line citation, so only the cited lines survive, against scalar entries in report
+appendices). Rejected
 findings never enter the report body; they appear in an appendix. Six
 categories: `missing_feature`, `incomplete_model`, `logic_shortcut`,
 `architectural_divergence`, `undocumented_logic`, `stale_reference`.
@@ -192,7 +229,8 @@ when nothing reproduces.
 
 - Every input path resolves lexically and by `realpath` inside the session
   `cwd`; `.git`-style repository directories, secret files, and symlinks leaving
-  the workspace are refused.
+  the workspace are refused. The exact excluded patterns and precedence are
+  owned by `module-security` (`server/security/SPEC.md`).
 - Context is an explicit allowlist of at most 20 files; directories are not
   passed to reviewers.
 - Reviewer definitions are resolved from pi's agent search dirs and refused
