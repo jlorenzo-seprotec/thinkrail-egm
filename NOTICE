@@ -1,0 +1,27 @@
+thinkrail-egm
+Copyright 2026 the thinkrail-egm contributors
+
+This product includes material derived from the Elephant-Goldfish Model
+(EGM), https://github.com/google/elephant-goldfish-model, licensed under the
+Apache License, Version 2.0 (the "License"). You may obtain a copy of the
+License at http://www.apache.org/licenses/LICENSE-2.0.
+
+Upstream attribution
+--------------------
+The EGM design is credited to Jim Quinn (@quinnjim). The upstream repository's
+commit history records Oliver Newth as the author of its commits. The upstream
+LICENSE ships the unmodified Apache-2.0 appendix placeholder
+"[yyyy] [name of copyright owner]"; no copyright owner is named in the
+upstream repository, so this notice does not invent one.
+
+Derived material in this repository
+-----------------------------------
+- agents/*.md — EGM reviewer personas, adapted for ThinkRail: a read-only
+  `tools:` allowlist was added and a ThinkRail adapter footer was appended.
+- resources/document_standards/*.md — EGM document standards, copied verbatim.
+- skills/goldfish-review, skills/goldfish-review-loop,
+  skills/goldfish-resolve, skills/spec-drift-report — new ThinkRail skills
+  implementing EGM's review protocol, convergence loop, and drift-report
+  design for pi's native skills and subagent APIs.
+
+Changes to derived files are noted in each file's adapter footer.

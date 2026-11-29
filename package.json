@@ -1,0 +1,53 @@
+{
+  "name": "thinkrail-egm",
+  "version": "0.1.0",
+  "description": "Elephant-Goldfish Model reviews for ThinkRail: fresh-context reviewers, a resumable convergence loop, and evidence-backed spec drift reports.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./server/index.ts",
+    "./server": "./server/index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "server",
+    "skills",
+    "agents",
+    "resources",
+    "scripts",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "thinkrail": {
+    "api": "1.0",
+    "server": "./server/index.ts",
+    "title": "EGM reviews",
+    "description": "Fresh-context Goldfish reviews, a resumable convergence loop, and spec drift reports."
+  },
+  "pi": {
+    "skills": [
+      "./skills"
+    ]
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "install-extension": "node scripts/install.mjs install",
+    "uninstall-extension": "node scripts/install.mjs uninstall"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.6.1",
+    "typebox": "^1.3.27"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.6.1",
+    "@thinkrail/extension-sdk": "1.0.0",
+    "@types/node": "^24.0.0",
+    "typebox": "1.3.27",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=22.19"
+  }
+}
