@@ -8,12 +8,12 @@ parent: architecture-thinkrail-egm
 
 ## Responsibility
 
-Parse and validate simple YAML frontmatter for spec-aligned files (design inputs) used in review target detection.
+Parse and validate simple YAML frontmatter for spec-aligned files: persona/agent definitions loaded by `module-assets` and document discovery in `module-drift`. Review target detection does not read frontmatter.
 
 ## Boundary
 
 - Owns: `frontmatter.ts` parser exposed via tooling.
-- Generic lightweight parser for spec frontmatter in reviewed docs.
+- Consumers: `assets.ts` (persona `tools:` allowlist, `description`) and `drift.ts` (document id/type/title).
 - Avoids pulling heavy YAML deps not present.
 
 ## Invariants

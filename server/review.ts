@@ -149,7 +149,7 @@ export async function startReview(options: StartReviewOptions): Promise<StartedR
 	}
 	if (missing.length > 0) {
 		throw new Error(
-			`reviewers are not installed or are not read-only:\n- ${missing.join("\n- ")}\nRun the installer, then /goldfish-reviewers to confirm. Pass allowPartial only if you accept a run with missing reviewers.`,
+			`reviewers are not installed or are not read-only:\n- ${missing.join("\n- ")}\nRun the installer, then call the goldfish_reviewers tool to confirm. Pass allowPartial only if you accept a run with missing reviewers.`,
 		);
 	}
 	if (!context.some((path) => /readme/i.test(path)) && !context.some((path) => path.endsWith(".md"))) {

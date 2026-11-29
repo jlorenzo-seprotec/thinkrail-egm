@@ -23,4 +23,4 @@ All workspace path containment, secret redaction, VCS exclusion, and atomic/limi
 - No model call; deterministic only.
 - Byte limits enforced on bytes actually read (not prior stat).
 - Atomic writes use `wx` and remove temp in `finally`.
-- `redactFindingInput` copies explicit fields only, drops unknown keys.
+- Redacting model-supplied finding text belongs to the caller that stores it: `module-drift` copies explicit fields in its own `redactFindingInput`, and `module-security` supplies `redactSecrets`.

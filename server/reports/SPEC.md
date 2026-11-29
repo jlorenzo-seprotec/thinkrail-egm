@@ -12,8 +12,10 @@ Pure renderers: round/report markdown, finding detail, consolidated report, stat
 
 ## Boundary
 
-- Owns: `cell`, `quoted`, `plural`, `findingDetail`, `findingTable`, `renderRoundReport`, `renderStatus`, `renderConsolidatedReport`.
+- Owns: `cell`, `quoted`, `plural`, `findingDetail`, `findingTable`, `findingOrder`, `renderRoundReport`, `renderStatus`, `renderConsolidatedReport`.
 - `findingDetail` emits description/rationale/suggestion as quoted prose.
+- `findingOrder` sorts escalated findings ahead of severity, then severity, then id; the round report's open and stale tables, `goldfish_status` and `goldfish_stage` all use it.
+- `renderConsolidatedReport` leads with an `## Escalated (awaiting your decision)` section and keeps escalated findings out of their severity section, so nothing is listed twice.
 - `renderStatus` counts stale as open subset; includes Accepted incomplete note.
 - Report metadata clipped/redacted via `cell`.
 

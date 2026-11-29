@@ -84,8 +84,8 @@ SKILL.md is the authoritative roster; `module-catalog` (`server/catalog.ts`) mir
 | `module-catalog` | `server/catalog.ts` | Configuration | reviewer and stage catalog, standards map, read-only tool allowlist | persona prose, dispatch |
 | `module-assets` | `server/assets.ts` | Configuration | persona and standard file resolution, agent search dirs, availability gating | review decisions, fallback for a missing agent |
 | `module-review` | `server/review.ts` | Review engine | round orchestration: briefs, dispatch, ingest, clean/churn/convergence, persistence | stage legality, report prose, persona contents |
-| `module-findings` | `server/findings.ts` | Review engine | output parsing, severity normalization, finding identity, merge, reopen, stale relocation | dispatch, convergence rules |
-| `module-stage` | `server/stage.ts` | Review engine | legal stage transitions, resolution decisions, accept-incomplete, conclude | dispatch, rendering, persona contents |
+| `module-findings` | `server/findings.ts` | Review engine | output parsing, severity normalization, finding identity, merge, reopen, stale flag | dispatch, convergence rules |
+| `module-stage` | `server/stage.ts` | Review engine | legal stage transitions, resolution decisions, accept_incomplete, conclude | dispatch, rendering, persona contents |
 | `module-drift` | `server/drift.ts` | Drift engine | document discovery, evidence verification, per-document recording, drift report write | deciding what counts as drift (skill/persona), editing code |
 | `module-state` | `server/state.ts` | State | run and scan layout, id validation, atomic JSON load/save, run enumeration | state interpretation, transitions |
 | `module-security` | `server/security.ts` | Security | path confinement, secret exclusion, redaction, byte caps, atomic write primitives, workspace walk | state schemas, tool permissions |
@@ -104,8 +104,12 @@ modules: no table row, no server spec.
 reviewer, up to `concurrency` at a time. This is the native pi-subagents tool:
 it creates a hidden child session, passes `task` verbatim, and returns only the
 child's final text. The brief contains the target path, absolute line range,
-standard (the path to one document standard, e.g. zoom-out.md, tracked against resources/document_standards/ — see module-catalog for stage->standard mapping), approved context paths (the explicit allowlist of at most 20 files), rules, and output contract. It never
-contains the parent conversation, earlier reviewer output, or the run history.
+standard (the path to one document standard, e.g. zoom-out-standard.md, tracked against resources/document_standards/ — see module-catalog for stage->standard mapping), approved context paths (the explicit allowlist of at most 20 files), the declared `extraContext` report paths of an earlier stage, rules, and output contract. It never
+contains the parent conversation, raw reviewer transcripts, or the run history:
+the only earlier-stage material a brief can carry is a report file whose path
+the stage declares in `extraContext` (stage 4 reads stage 1's
+`zoom_out_report.md`), and that path is added to the allowlist rather than
+replacing it.
 
 Before dispatch the tool re-reads every persona definition and requires its
 `tools` allowlist to be a subset of `read, grep, find, ls, spec_search,
@@ -116,13 +120,13 @@ can write, run bash, fetch the web, or delegate is refused. A missing definition
 generic fallback: an unnamed child is not a Goldfish.
 
 Each call carries an `AbortSignal`; on timeout the tool aborts the Agent call
-(pi forwards the signal to the child run), records `timeout`, retries once, then
-leaves the reviewer timed out. A failed, timed-out, or missing reviewer makes
-the round not clean.
+(pi forwards the signal to the child run), records `timeout`, and leaves the
+reviewer timed out — a timeout is final, not retried. A failed call is retried
+once. A failed, timed-out, or missing reviewer makes the round not clean.
 
 ## State
 
-Operations `accept-incomplete` (early stop with a ≥10-character reason) and `conclude` (finalize and mark in-progress stages skipped) are owned by `module-stage` (`server/stage/SPEC.md`). A run is one directory:
+Operations `accept_incomplete` (early stop with a ≥10-character reason) and `conclude` (finalize and mark in-progress stages skipped) are owned by `module-stage` (`server/stage/SPEC.md`). A run is one directory:
 
 ```text
 .thinkrail/context/goldfish/<runId>/
@@ -140,18 +144,20 @@ Operations `accept-incomplete` (early stop with a ≥10-character reason) and `c
 
 State is written with write-temp-then-rename. A run is addressed by `runId`;
 `goldfish_status` and every mutating tool accept it, so a later chat resumes
-without any in-memory state. A checkpoint records a pause (trigger: not clean,
-approaching cap, churn, converged, manually unverified) with reason and stage,
+without any in-memory state. A checkpoint records a pause (kinds: `start`,
+`round_complete`, `converged`, `cap` when the fifth round is spent, `churn`,
+`manual_edit`, `stage_complete`) with reason and stage,
 and offers `goldfish_round` (resume, next round) only after explicit confirmation;
 the state diagram models it as RoundRecorded -> Checkpoint.
 The target's SHA-256 is stored with every round; a changed hash re-resolves
 the semantic range (a heading- or anchor-bounded line span, resolved by `module-text` at
 `server/text/SPEC.md` via quote, heading, explicit, or full-file resolution, then clamped) and
-relocates each finding by its quoted text, then by its heading; if neither relocation succeeds,
-it marks the finding stale.
+relocates each open or escalated finding by its quoted text, then by its heading; if neither relocation succeeds,
+it marks that finding stale. A finding with a closed decision keeps the location
+the reviewer saw.
 A `report inventory` is the per-stage set of reports and raw outputs produced from run
-state; the report inventory is generated per stage from that same state, each report is
-backed up via `module-security` (`backupFile`), and raw reviewer outputs are retained
+state; the report inventory is generated per stage from that same state, each stage report is
+backed up via `module-security` (`backupFile`) before it is rewritten, and raw reviewer outputs are retained
 alongside. Report filenames map by stage: `round-<n>_review.md` per round,
 `zoom_out_report.md`, `comprehension_report.md`, `critic_report.md`,
 `intermediate_zoom_out_report.md`, `implementation_readiness_report.md`, and
@@ -170,7 +176,8 @@ stateDiagram-v2
   RoundRecorded --> Capped: 5 rounds
   Capped --> StageDone: user accepts
   StageDone --> StageReady: next stage (confirmed)
-  StageDone --> Finalized: stage 5 complete + confirmed
+  StageDone --> Finalized: last non-skipped stage closed
+  Checkpoint --> Finalized: conclude
   Finalized --> [*]
 ```
 
@@ -190,8 +197,9 @@ markdown finding layout when the JSON is absent, and records `unstructured`
 `Blocker | Major | Minor`; an upstream `Nit` becomes `Minor` with the original
 kept in `sourceSeverity`.
 
-Raw finding identity, occurrence tracking, merge, reopen, and stale-relocation
-mechanics are owned by `module-findings` (`server/findings/SPEC.md`).
+Raw finding identity, occurrence tracking, merge, reopen, and stale-flag mechanics
+are owned by `module-findings` (`server/findings/SPEC.md`); relocation itself
+(`relocateFindings`) belongs to `module-text` (`server/text/SPEC.md`).
 
 A finding stays open after a PROPOSE FIX until the approved edit is applied; it
 becomes `resolved` only on `applied: true`. `contested`, `declined`, and
@@ -199,8 +207,10 @@ becomes `resolved` only on `applied: true`. `contested`, `declined`, and
 An applied fix is not final either: if the same finding returns at the same scope,
 it reopens as `open`. An open finding that cannot be relocated is marked `stale`:
 it stays open and makes the round not clean until it is located or decided. A
-clean round has no open Blocker or Major, no stale finding, and no
-failed/unstructured reviewer. Convergence requires two consecutive clean rounds. Churn is flagged when a new finding's scope
+clean round has no open Blocker or Major, no stale finding, no finding awaiting an
+`escalate` decision, and no failed/unstructured reviewer. An escalated finding leads
+every open-findings list and gets its own section at the top of the consolidated
+report. Convergence requires two consecutive clean rounds. Churn is flagged when a new finding's scope
 overlaps an applied fix from the previous round; the loop stops and asks.
 
 ## Drift evidence
@@ -208,7 +218,8 @@ overlaps an applied fix from the previous round; the loop stops and asks.
 `spec_drift_scan` is a four-action state machine: `start`, `record`, `finalize`,
 `status`. `start` discovers documents (files with a recognised spec frontmatter
 header, `id` plus `type`, rank first; then README and design documents), bounded
-at 200 discovered documents and 1200 walks, symlink-checked, and freezes the list. `record` accepts exactly one document's findings and re-reads every citation;
+at 200 discovered documents, with the directory walk asking for 1,201 markdown
+files and keeping 1,200 (the 1,201st marks it truncated), symlink-checked, and freezes the list. `record` accepts exactly one document's findings and re-reads every citation;
 re-recording a document replaces that document's earlier findings, so a correction
 must carry the full set:
 
@@ -220,8 +231,10 @@ must carry the full set:
   searched file, and that search is repeated by the tool.
 
 Failures become `rejected` (false — the citation did not reproduce, so the claim is dropped
-but retained in the appendix) or `unverifiable` (only the cited line can be located, so
-the description and scalar evidence values survive instead of a quoted span). Rejected
+but retained in the appendix). `unverifiable` is reserved for a finding whose own
+citation is line-only: the description and scalar evidence values survive without a
+quoted span. Code evidence is verified or rejected, never half-verified — a
+citation that carries only a line has nothing to re-read, so it rejects the finding. Rejected
 findings never enter the report body; they appear in an appendix. Six
 categories: `missing_feature`, `incomplete_model`, `logic_shortcut`,
 `architectural_divergence`, `undocumented_logic`, `stale_reference`.

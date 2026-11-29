@@ -42,11 +42,11 @@ repeatable way to find specs that no longer match the code.
   ESCALATE / DECLINE decisions in the Elephant context, converges on two
   consecutive clean rounds, stops at five rounds, detects churn, pauses for the
   human between rounds, and resumes in a later session from `.thinkrail/context`.
-- `/skill:spec-drift-report [scope]` discovers specs through the spec graph,
-  and verifies every quoted line and path against
+- `/skill:spec-drift-report [scope]` discovers specs by walking the scope
+  (files whose frontmatter carries `id` and `type` rank first), and verifies every quoted line and path against
   the current tree, and writes `<scanId>_DRIFT_REPORT.md` with six drift categories.
 - Running the installer adds the extension to ThinkRail and the personas to the
-  pi agent directory. `/goldfish-reviewers` reports exactly what is missing.
+  pi agent directory. The `goldfish_reviewers` tool reports exactly what is missing.
 
 ## Capabilities
 
@@ -55,7 +55,9 @@ repeatable way to find specs that no longer match the code.
    report, and never forks or copies the parent conversation.
 2. **Five-stage protocol.** Initial Zoom-Out, Comprehension, Design Critique,
    Intermediate Zoom-Out, Implementation Readiness; each stage selects its
-   reviewers, standard, target range, and report file.
+   reviewers, target range, and report file, and a document standard where one
+   applies (Comprehension reads the document alone, with no standard and no
+   context).
 3. **Convergence engine.** Stable finding IDs, deduplication, resolved vs. reopened
    findings, clean-round and two-round convergence rules, a five-round cap, and
    scope-overlap churn detection.
@@ -63,8 +65,9 @@ repeatable way to find specs that no longer match the code.
    precise edits; escalated findings are surfaced first; nothing is applied
    without an explicit approval flag.
 5. **Drift evidence.** Every finding is expected to name a document quote and a
-   code location; the tool re-reads both, rejects mismatches, and labels claims
-   it cannot fully verify as unverifiable rather than accepting them.
+   code location; the tool re-reads both and rejects mismatches. A claim it can
+   locate only by document line is marked unverifiable rather than accepted, and
+   code evidence that carries only a line is rejected outright.
 6. **Pause and resume.** All state is JSON on disk inside the workspace artifacts
    folder. A new chat can continue a run by ID.
 7. **Security.** Workspace-confined paths, symlink escape checks, secret-file
@@ -86,8 +89,8 @@ repeatable way to find specs that no longer match the code.
 - A fresh chat with no prior context can start a run, complete a round, pause,
   and finish it from a later chat.
 - Two consecutive clean rounds are required before a loop reports convergence;
-  a missing reviewer or an open finding whose location was lost makes the round
-  not clean.
+  a missing reviewer, an open finding whose location was lost, or a finding
+  awaiting an escalate decision makes the round not clean.
 - No report body presents a finding whose quoted document text or code evidence
   does not exist in the tree at verification time; claims that cannot be checked
   are marked unverified or rejected, never silently accepted.
@@ -101,7 +104,7 @@ repeatable way to find specs that no longer match the code.
 | Host | ThinkRail server extension (`api` 1.0) | Native settings, skills, and session services |
 | Language | TypeScript, type-stripped | Host loads `.ts` directly; no build for the server half |
 | Tool schemas | TypeBox | The host aliases it for installed extensions |
-| Delegation | pi `Agent` / `get_subagent_result` | Isolated child sessions, no new engine |
+| Delegation | pi `Agent` subagent tool, called with `ctx.executeTool` | Isolated child sessions, no new engine |
 | Persistence | JSON files under `.thinkrail/context` | Resumable, inspectable, no database |
 | Tests | `node --test` | No extra runner; Node 22+ strips types |
 | License | Apache-2.0 | Required by the upstream EGM reuse |

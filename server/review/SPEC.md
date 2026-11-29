@@ -18,7 +18,7 @@ Orchestrate one review round: prepare artifact dir, execute read-only reviewer s
 - `notRun` becomes a set and is persisted, including stage reviewers not requested (a subset cannot make a stage clean).
 - `escalatedOpen` keeps round from clean.
 - A claimed run directory that fails to save is deleted, so a later explicit id cannot collide.
-- Report writes are atomic and backed up (`backupFile` + `atomicWriteText`), for round and stage report.
+- Report writes are atomic; the stage report is also backed up (`backupFile` + `atomicWriteText`) because each round rewrites it. A round report (`round-<n>_review.md`) is written once, so it is only atomic.
 - `MAX_CONTEXT_FILES=20`, timeout `[60,1800]`, stage cap `5`.
 
 ## Invariants

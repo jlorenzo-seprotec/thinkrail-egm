@@ -10,13 +10,13 @@ import {
 	recordDriftFindings,
 	startDriftScan,
 } from "./drift.ts";
-import { isOpen, resolveFindingRange, scopeLabel, severityRank } from "./findings.ts";
+import { isOpen, resolveFindingRange, scopeLabel } from "./findings.ts";
 import {
 	runRound,
 	startReview,
 	type ExecuteNested,
 } from "./review.ts";
-import { renderStatus } from "./reports.ts";
+import { findingOrder, renderStatus } from "./reports.ts";
 import { readWorkspaceText, redactSecrets, truncate } from "./security.ts";
 import { advanceStage, resolveFinding } from "./stage.ts";
 import {
@@ -73,7 +73,7 @@ async function findingsWithExcerpts(state: ReviewState, cwd: string, includeStal
 	}
 	return state.findings
 		.filter((finding) => isOpen(finding) && (includeStale || !finding.stale))
-		.sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || a.id.localeCompare(b.id))
+		.sort(findingOrder)
 		.map((finding) => {
 			const range = clampRange(resolveFindingRange(finding, text), lineCount(text));
 			return {

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { runRound, startReview } from "../server/review.ts";
+import { renderConsolidatedReport } from "../server/reports.ts";
 import { advanceStage, resolveFinding } from "../server/stage.ts";
 import { jsonBlock, installAgents, reviewerExecute, write } from "./helpers.ts";
 
@@ -475,4 +476,66 @@ test("an approved fix can be marked applied without repeating its reason and edi
 	assert.equal(applied.finding.resolution?.reason, "The bound belongs in the behaviour section.");
 	assert.equal(applied.finding.resolution?.proposedEdit, "Add a maximum size and an eviction rule.");
 	assert.equal(applied.open, 0);
+});
+
+test("an escalated finding is surfaced ahead of open severity", async () => {
+	const { cwd, runId } = await setup();
+	const blocker = {
+		severity: "Blocker",
+		title: "The document promises invalidation it never defines",
+		description: "Nothing in the design describes when a cached entry stops being valid.",
+		scope: { startLine: 5, quote: "A small cache." },
+	};
+	const minor = {
+		severity: "Minor",
+		title: "The behaviour section has no size bound",
+		description: "No eviction or size limit is described.",
+		scope: { startLine: 9, quote: "The cache is written on every request." },
+	};
+	const first = await runRound({
+		cwd,
+		runId,
+		execute: reviewerExecute((agent) =>
+			jsonBlock({ findings: [agent === "egm-zoom-out" ? blocker : minor] }),
+		).execute,
+		tools: ["Agent"],
+		concurrency: 1,
+	});
+	const escalated = first.state.findings.find((finding) => finding.severity === "Minor");
+	const open = first.state.findings.find((finding) => finding.severity === "Blocker");
+	assert.ok(escalated && open);
+	await resolveFinding({
+		cwd,
+		runId,
+		findingId: escalated.id,
+		action: "escalate",
+		reason: "The bound is a product decision, not a documentation fix.",
+	});
+
+	const second = await runRound({
+		cwd,
+		runId,
+		execute: reviewerExecute(CLEAN).execute,
+		tools: ["Agent"],
+		resume: true,
+	});
+	const roundReport = await readFile(
+		join(cwd, ".thinkrail/context/goldfish", runId, "round-2_review.md"),
+		"utf8",
+	);
+	const openTable = roundReport.split("## Open findings")[1] ?? "";
+	assert.ok(openTable.includes(`\`${escalated.id}\``), openTable);
+	assert.ok(openTable.includes(`\`${open.id}\``), openTable);
+	assert.ok(
+		openTable.indexOf(`\`${escalated.id}\``) < openTable.indexOf(`\`${open.id}\``),
+		"the escalated Minor leads the open findings table",
+	);
+
+	const consolidated = renderConsolidatedReport(second.state);
+	const escalatedAt = consolidated.indexOf("## Escalated (awaiting your decision)");
+	const blockersAt = consolidated.indexOf("## Blockers");
+	assert.ok(escalatedAt >= 0, consolidated);
+	assert.ok(escalatedAt < blockersAt, "escalations lead the consolidated report");
+	assert.ok(consolidated.slice(escalatedAt, blockersAt).includes(`\`${escalated.id}\``));
+	assert.doesNotMatch(consolidated, /## Minor findings/);
 });

@@ -313,7 +313,6 @@ async function searchSymbol(
 interface EvidenceResult {
 	ok: boolean;
 	problems: string[];
-	lineOnly: boolean;
 	checked: number;
 	/** A quote on an absent path cannot be re-read and must not be displayed. */
 	dropQuote?: boolean;
@@ -326,7 +325,6 @@ async function verifyEvidence(
 ): Promise<EvidenceResult> {
 	const problems: string[] = [];
 	let checked = 0;
-	let lineOnly = false;
 	const resolved = await resolveInsideWorkspace(cwd, evidence.path, { mustExist: false }).catch(
 		(error: Error) => error,
 	);
@@ -335,15 +333,14 @@ async function verifyEvidence(
 			return {
 				ok: true,
 				problems: [`missing file is the evidence for a stale reference`],
-				lineOnly: false,
 				checked: 1,
 				dropQuote: Boolean(evidence.quote),
 			};
 		}
-		return { ok: false, problems: [resolved.message], lineOnly: false, checked: 0 };
+		return { ok: false, problems: [resolved.message], checked: 0 };
 	}
 	if (isSecretPath(resolved.relPath)) {
-		return { ok: false, problems: [`${evidence.path} is a secret file and is excluded`], lineOnly: false, checked: 0 };
+		return { ok: false, problems: [`${evidence.path} is a secret file and is excluded`], checked: 0 };
 	}
 	const info = await stat(resolved.absPath).catch(() => undefined);
 	if (!info) {
@@ -351,22 +348,21 @@ async function verifyEvidence(
 			return {
 				ok: true,
 				problems: ["the referenced path is absent, as a stale reference claims"],
-				lineOnly: false,
 				checked: 1,
 				dropQuote: Boolean(evidence.quote),
 			};
 		}
-		return { ok: false, problems: [`${evidence.path} does not exist`], lineOnly: false, checked: 0 };
+		return { ok: false, problems: [`${evidence.path} does not exist`], checked: 0 };
 	}
 	if (!info.isFile()) {
-		return { ok: false, problems: [`${evidence.path} is not a regular file`], lineOnly: false, checked: 0 };
+		return { ok: false, problems: [`${evidence.path} is not a regular file`], checked: 0 };
 	}
 	if (info.size > MAX_INPUT_BYTES) {
-		return { ok: false, problems: [`${evidence.path} is too large to verify (${info.size} bytes)`], lineOnly: false, checked: 0 };
+		return { ok: false, problems: [`${evidence.path} is too large to verify (${info.size} bytes)`], checked: 0 };
 	}
 	const buffer = await readFile(resolved.absPath).catch(() => undefined);
 	if (!buffer || buffer.byteLength > MAX_INPUT_BYTES) {
-		return { ok: false, problems: [`${evidence.path} could not be read within the ${MAX_INPUT_BYTES}-byte limit`], lineOnly: false, checked: 0 };
+		return { ok: false, problems: [`${evidence.path} could not be read within the ${MAX_INPUT_BYTES}-byte limit`], checked: 0 };
 	}
 	const text = buffer.toString("utf8");
 	checked++;
@@ -418,10 +414,9 @@ async function verifyEvidence(
 			}
 		}
 	} else if (evidence.startLine !== undefined) {
-		lineOnly = true;
 		problems.push("line-only evidence: no quoted text to re-verify");
 	}
-	return { ok: problems.length === 0, problems, lineOnly, checked };
+	return { ok: problems.length === 0, problems, checked };
 }
 
 function normalizeDocPath(path: string): string {
@@ -515,11 +510,9 @@ export async function recordDriftFindings(options: DriftRecordOptions): Promise<
 			if (result.dropQuote) evidence.quote = undefined;
 			evidenceChecked += result.checked;
 			problems.push(...result.problems);
+			// Evidence is verified or rejected, never half-verified: a citation that
+			// carries only a line has nothing to re-read, so it cannot stand in for one.
 			if (!result.ok) status = "rejected";
-			else if (result.lineOnly && status === "verified") {
-				status = "unverifiable";
-				confidence = "medium";
-			}
 		}
 		if (input.expectedAbsent) {
 			if (!input.expectedAbsent.symbol || input.expectedAbsent.searched.length === 0) {

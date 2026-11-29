@@ -8,7 +8,7 @@ parent: architecture-thinkrail-egm
 
 ## Responsibility
 
-Normalise checklist findings, merge recurrence across rounds/reviewers, relocate or mark stale, and drive identity/uniqueness. No network, no model.
+Normalise checklist findings, merge recurrence across rounds/reviewers, keep or clear the stale flag, and drive identity/uniqueness. Relocation itself is `module-text`'s (`relocateFindings`). No network, no model.
 
 ## Boundary
 

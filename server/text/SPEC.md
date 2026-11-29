@@ -14,7 +14,7 @@ Pure text/Markdown helpers: line splitting, heading blocks, quote search across 
 
 - Owns: `splitLines`, `lineCount`, `lineAt`, `sliceLines`, `normalizeWhitespace`, `normalizedWithMap`, `findQuoteIndex`, `findQuoteLine`, `headings`, `blockForHeading`, `matchingHeading`, `resolveSemanticRange`, `clampRange`, `relocateFindings`.
 - `clampRange` orders reversed ranges rather than rejecting and bounds to document.
-- `relocateFindings` rewrites heading for relocated finding; non-integer or <8-char quoted quote rejects.
+- `relocateFindings` skips a finding with a closed decision, so a resolved fix keeps its location. A quote shorter than 8 characters is not used for relocation: the finding falls back to its heading, and is marked `stale` when that fails too. A relocated finding's heading is refreshed from the line it landed on.
 - `lineStartIndex` is removed; use buffer lengths for real bytes.
 
 ## Invariants

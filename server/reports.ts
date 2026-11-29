@@ -59,6 +59,18 @@ export function findingTable(findings: Finding[], includeStage = true): string {
 	return [head, ...rows].join("\n");
 }
 
+/**
+ * An escalated finding waits on a decision only the user can make, so it is
+ * surfaced ahead of severity in every list of open findings.
+ */
+export function findingOrder(a: Finding, b: Finding): number {
+	return (
+		Number(b.status === "escalated") - Number(a.status === "escalated") ||
+		severityRank(a.severity) - severityRank(b.severity) ||
+		a.id.localeCompare(b.id)
+	);
+}
+
 export function renderRoundReport(
 	state: ReviewState,
 	record: RoundRecord,
@@ -155,7 +167,7 @@ export function renderRoundReport(
 	}
 	const open = state.findings
 		.filter((finding) => isOpen(finding) && !finding.stale)
-		.sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || a.id.localeCompare(b.id));
+		.sort(findingOrder);
 	lines.push(
 		"## Open findings",
 		"",
@@ -172,7 +184,7 @@ export function renderRoundReport(
 	}
 	const staleOpen = state.findings
 		.filter((finding) => isOpen(finding) && finding.stale)
-		.sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || a.id.localeCompare(b.id));
+		.sort(findingOrder);
 	if (staleOpen.length > 0) {
 		lines.push(
 			"## Stale findings (still open)",
@@ -228,10 +240,13 @@ export function renderConsolidatedReport(state: ReviewState): string {
 	const openBlockers = open.filter((finding) => finding.severity === "Blocker");
 	const openMajors = open.filter((finding) => finding.severity === "Major");
 	const openMinors = open.filter((finding) => finding.severity === "Minor");
+	// Escalated findings lead the report: each one is a decision the user owes the
+	// run, so hiding it inside its severity group buries the only thing blocking it.
 	const sections: [string, Finding[]][] = [
-		["Blockers", openBlockers],
-		["Major findings", openMajors],
-		["Minor findings", openMinors],
+		["Escalated (awaiting your decision)", escalated],
+		["Blockers", openBlockers.filter((finding) => finding.status !== "escalated")],
+		["Major findings", openMajors.filter((finding) => finding.status !== "escalated")],
+		["Minor findings", openMinors.filter((finding) => finding.status !== "escalated")],
 		["Stale findings (still open)", stale],
 		["Resolved", resolved],
 		["Contested or declined", [...contested, ...declined]],

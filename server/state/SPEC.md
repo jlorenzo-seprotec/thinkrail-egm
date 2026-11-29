@@ -14,7 +14,7 @@ File-system layout of runs/scans, atomic JSON load/save, path-safety id validati
 
 - Owns: `DEFAULT_ARTIFACTS_DIR`, `REVIEW_ROOT`, `DRIFT_ROOT`, `RUN_ID`, `assertRunId`, `runDir`, `saveReviewState`, `loadReviewState`, `latestReviewState`, `listReviewRuns`, `loadDriftState`, `saveDriftState`, `latestDriftState`.
 - Run dirs under `.thinkrail/context/goldfish/<runId>/`, state in `state.json`.
-- Never silently reuses an id; an existing id is a hard error; run dir claimed atomically via `mkdir`.
+- A generated id never silently reuses an existing run: the dir is claimed with `mkdir` and a taken name advances to `<id>-2`, `<id>-3`. An explicit `runId` is a start decision, so an existing one is a hard error.
 - Scan id error messages and path-escape guards.
 
 ## Invariants

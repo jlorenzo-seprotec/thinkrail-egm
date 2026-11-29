@@ -359,3 +359,20 @@ test("a document quote too short to identify a passage is rejected", async () =>
 	assert.equal(outcome.rejected.length, 1);
 	assert.match(outcome.rejected[0]?.problems.join(" ") ?? "", /too short/);
 });
+
+test("code evidence that carries only a line is rejected, not half-verified", async () => {
+	const cwd = await workspace();
+	await write(cwd, "docs/cache.md", SPEC);
+	await write(cwd, "src/cache.ts", CODE);
+	const scan = await startDriftScan({ cwd, scope: "docs" });
+	const outcome = await recordDriftFindings({
+		cwd,
+		scanId: scan.id,
+		docPath: "docs/cache.md",
+		findings: [finding({ evidence: [{ path: "src/cache.ts", startLine: 5 }] })],
+	});
+	assert.equal(outcome.accepted.length, 0);
+	assert.equal(outcome.rejected.length, 1);
+	assert.equal(outcome.rejected[0]?.status, "rejected");
+	assert.match(outcome.rejected[0]?.problems.join(" ") ?? "", /line-only evidence/);
+});
