@@ -11,7 +11,7 @@ It ships four commands and seven deterministic tools:
 | --- | --- |
 | `/goldfish-review <doc>` | Five-stage review: initial zoom-out, comprehension, design critique, intermediate zoom-out, implementation readiness. Human checkpoints between stages. |
 | `/goldfish-review-loop` | Concurrent, resumable review rounds with a finding ledger, two-clean-round convergence, a five-round cap, and churn detection. |
-| `/goldfish-resolve` | Work through the open findings: PROPOSE FIX, CONTEST, ESCALATE, or DECLINE. |
+| `/goldfish-resolve` | Work through the open findings: PROPOSE FIX, CONTEST, ESCALATE, or DECLINE. Escalated findings lead every list until you decide them. |
 | `/spec-drift-report [scope]` | Read-only spec-versus-code drift report, one document at a time, with every citation re-read from the working tree when its finding is recorded. |
 
 Reports, briefs, raw reviewer output, and state are written under
@@ -42,8 +42,8 @@ The installer:
 
 Open chats receive the tools on their next turn. The commands are also registered then. Use
 Settings → Extensions & skills to switch the extension off, change settings, or remove it.
-`node scripts/install.mjs doctor` checks Node, the manifest, the bundle, and the installed
-personas without changing anything.
+`node scripts/install.mjs doctor` checks Node, the package manifest, the bundled personas,
+and whether each one is installed, without changing anything.
 
 ### What installation writes
 
@@ -97,10 +97,12 @@ flowchart LR
   T -->|"ledger + report"| S
 ```
 
-The reviewed document and its cited context are snapshotted into the brief. A reviewer sees only
-that brief in a new child session; it never sees the parent conversation. The extension never
-calls a model itself. It writes state with a temporary file plus rename so an interrupted round
-leaves a readable prior state.
+The reviewed document is never inlined wholesale: the brief carries its path, the resolved
+line range, and an excerpt of that span as a convenience copy the reviewer is told to
+re-read, plus the text of the stage's standard and the approved context paths. A reviewer
+sees only that brief in a new child session; it never sees the parent conversation. The
+extension never calls a model itself. It writes state with a temporary file plus rename so
+an interrupted round leaves a readable prior state.
 
 The fuller design, state machine, identity and convergence rules, and security boundaries are in
 [`architecture.md`](architecture.md); the product requirements are in
@@ -160,7 +162,7 @@ A claim that fails these checks is stored as `rejected`, kept out of the report 
 ## Testing
 
 ```sh
-npm test          # node --test tests/*.test.ts (78 tests)
+npm test          # node --test tests/*.test.ts (80 tests)
 npm run typecheck # tsc --noEmit
 ```
 
