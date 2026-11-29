@@ -32,7 +32,7 @@ round. Do not invent work.
 |---|---|---|
 | `propose_fix` | The finding is real and the right change is clear. | `proposedEdit`: the smallest concrete edit, with the exact text or a precise description. |
 | `contest` | The finding is wrong, out of the standard's scope, or already addressed elsewhere. | `reason`: the evidence that defeats it — the line, the spec decision, or the existing code. |
-| `escalate` | The fix needs a product, design, or priority decision only the user can make. | `reason`: the decision, the options, and what each changes. |
+| `escalate` | The fix needs a product, design, or priority decision only the user can make, or the finding looks wrong and the evidence lives outside anything a reviewer could read (a team convention, a verbal decision). | `reason`: the decision, the options, and what each changes. |
 | `decline` | The user accepts the risk or defers the work. | `reason`: that acceptance, in their words. |
 
 `reason` is mandatory and at least 10 characters for a new decision. The report carries it as a
@@ -69,6 +69,15 @@ Report the final counts: resolved, contested, escalated, declined. Then point at
 ## Rules
 
 - One decision per call; no batching that hides which finding got which reason.
+- A contest must be checkable. "This was intentional" is not evidence; if you cannot cite something
+  the reviewer could read, escalate it instead.
+- Severity is the reviewer's call and the ledger has no severity edit. If you think a Blocker is a
+  Minor, contest it and say why.
+- Do not contest a comprehension gap. If a fresh reader could not follow the document, the document
+  is missing context.
+- Do not add context only to satisfy a reviewer. Add it when a human reader needs it; when only a
+  zero-context reviewer needed it, escalate.
+- You wrote the document under review. Wanting to contest a finding is not evidence that it is wrong.
 - Never mark `applied` before the edit is actually in the file.
 - Never rewrite the reviewer's finding text to make it easier to dismiss. Quote it, then answer it.
 - A reopened finding keeps its id. Do not create a duplicate.

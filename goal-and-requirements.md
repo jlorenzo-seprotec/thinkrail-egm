@@ -38,6 +38,19 @@ an orchestrator and a synthesizer, and `server/catalog.ts` mirrors the eight
 rosters one-for-one (stages 1-5 here are upstream's stages 5-9). This port
 invents no reviewer and drops none.
 
+The skills port four of upstream's eight: `egm-review`, `egm-review-loop`,
+`egm-resolve`, and `egm-drift-report`. The other four author files —
+`egm-bootstrap` writes README contracts across a tree, `egm-brainstorm` and
+`egm-draft` author the document, `egm-lite` drives drafting, repair, and code
+edits — and authoring is the Elephant's job here, so none of them is ported. The
+protocol the ported skills encode is kept: stage order and rosters, the target
+range and standard per stage, two consecutive clean rounds, the five-round cap,
+churn detection, the four resolution decisions, and the drift categories — with
+`stale_reference` split out of upstream's "missing features", so a moved file is
+not reported as a missing capability. What upstream asks the Elephant to do by
+hand, the tools do — resolution, evidence checks, and report rendering — so the
+skills instruct and the tools record.
+
 ## Problem
 
 A review done in the drafting conversation inherits the author's assumptions. A

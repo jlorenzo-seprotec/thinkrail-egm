@@ -21,14 +21,20 @@ Never reimplement it in prose, and never pretend a reviewer ran when it did not.
    a heading (`H2: Detailed Implementation Plan`), a quoted phrase, or `start-end` lines. Pass it as
    `semanticTarget`; the tool re-resolves it against the current file every round.
 3. Build the **approved context**: `README.md`, the architecture or goal spec, and any file the
-   author names. Never include chat history, credentials, `.env` files, or files outside the
-   workspace. Keep it to the minimum a new engineer would need; the cap is 20.
+   author names. Follow the target's own links too — a file it references and that lives in the
+   workspace belongs in the list. A link that leaves the workspace, or a URL, cannot be attached:
+   reviewers read the workspace with no network, so ask for a local copy or leave it out and say
+   which. Never include chat history, credentials, `.env` files, or files outside the workspace.
+   Keep it to the minimum a new engineer would need; the cap is 20.
 4. Call `goldfish_reviewers`. If the native `Agent` tool is missing, or a persona is missing or
    not read-only, stop and say exactly what is missing and how to fix it. Do not substitute a
    generic subagent, a fork of this chat, or your own review. `allowPartial: true` is only for a
    user who explicitly accepts a named gap.
-5. Call `goldfish_review_start` with the target, range, context, and all five stages. Show the user
-   the stage plan, the target excerpt, and the context list before the first round.
+5. Call `goldfish_review_start` with the target, range, context, and stages. All five stages are the
+   default. Pass a subset only when the user asks for part of the sequence — stages 1-4 skip the
+   implementation check, and stage 5 alone reviews a plan without re-litigating the design — and say
+   which stages are skipped and why. Show the user the stage plan, the target excerpt, and the
+   context list before the first round.
 
 ## 2. Run a stage
 

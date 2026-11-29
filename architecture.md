@@ -96,7 +96,11 @@ SKILL.md is the authoritative roster; `module-catalog` (`server/catalog.ts`) mir
 
 The instruction layer (`skills/*/SKILL.md`: protocol, checkpoints, judgement) and
 the persona layer (`agents/*.md`: role, audit vectors, tone) are prose, not
-modules: no table row, no server spec.
+modules: no table row, no server spec. They are ports of upstream's: four of its
+eight skills (`egm-review`, `egm-review-loop`, `egm-resolve`,
+`egm-drift-report`), all eight personas, and all five standards. The four skills
+not ported (bootstrap, brainstorm, draft, lite) author or repair files, which
+is the Elephant's job here.
 
 ## Delegation seam
 
