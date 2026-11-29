@@ -19,4 +19,6 @@ Export a `ServerExtension` define manifest; wire tools, commands, and skillPacka
 ## Invariants
 
 - In-process load; no long-running server.
-- Tools registered only when Agent tool available; plugin gracefully reports missing Agent.
+- All seven tools register unconditionally at load; missing Agent is a call-time condition.
+  `goldfish_reviewers` reports the native `Agent` tool as unavailable, and `goldfish_round`
+  refuses with an error naming the missing tool instead of faking a fresh-context review.

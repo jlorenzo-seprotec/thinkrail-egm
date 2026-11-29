@@ -12,7 +12,8 @@ Resolve installed read-only reviewer agent definitions and surface their availab
 
 ## Boundary
 
-- Owns: `REVIEWERS` catalog mapping, `REVIEWER_TOOLS`, read-only enforcement (`safeTools`), `reviewerAvailability`, `agentSearchDirs`, `userAgentsDir`, `packageSkillRoots`, standard discovery.
+- Owns: definition discovery (`discoverInstalledAgents`, `bundledAgent`), read-only enforcement (`toolsProblem`, checked against the catalog's `READ_ONLY_TOOLS`), `reviewerAvailability`, `requireReviewer`, `agentSearchDirs`, `userAgentsDir`, `packageRoot`, `packageSkillRoots`, standard discovery (`standardPath`, `standardText`).
+- The `REVIEWERS` and `STANDARDS` catalogs are owned by `module-catalog`; this module only reads them.
 - Paths not in allowlist (`*`, bash, write, edit, web, delegation) => definition refused.
 - Personal agent dirs win over project-wide dirs (pi-subagents precedence).
 - Missing agents errors, never synthesizes.

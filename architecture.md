@@ -54,15 +54,29 @@ flowchart LR
 
 ## Layers
 
-| Layer | Files | Owns | Does not own |
-| --- | --- | --- | --- |
-| Registration | `server/index.ts` | tool schemas, commands, session wiring | review logic |
-| Review engine | `server/review.ts`, `server/findings.ts` | stages, briefs, ledger, convergence | spawning or editing |
-| Drift engine | `server/drift.ts` | discovery, evidence verification, report | deciding what drift is |
-| State | `server/state.ts` | atomic JSON, schema version, resume | interpretation |
-| Security | `server/security.ts` | confinement, secrets, redaction, caps | tool permissions |
-| Instructions | `skills/*/SKILL.md` | protocol, checkpoints, judgement | parsing and arithmetic |
-| Personas | `agents/*.md` | role, audit vectors, tone | history and state |
+`server/` is fourteen modules; each has one row below and one child spec at
+`server/<module>/SPEC.md`, so those specs extend this table rather than restate it.
+
+| Module | File | Layer | Owns | Does not own |
+| --- | --- | --- | --- | --- |
+| `module-index` | `server/index.ts` | Registration | extension entry, settings, session wiring, skill-package mount | tool schemas, review or drift logic |
+| `module-tools` | `server/tools.ts` | Registration | seven tool schemas, argument and error surface, slash aliases | verdicts, state transitions, report prose |
+| `module-catalog` | `server/catalog.ts` | Configuration | reviewer and stage catalog, standards map, read-only tool allowlist | persona prose, dispatch |
+| `module-assets` | `server/assets.ts` | Configuration | persona and standard file resolution, agent search dirs, availability gating | review decisions, fallback for a missing agent |
+| `module-review` | `server/review.ts` | Review engine | round orchestration: briefs, dispatch, ingest, clean/churn/convergence, persistence | stage legality, report prose, persona contents |
+| `module-findings` | `server/findings.ts` | Review engine | output parsing, severity normalization, finding identity, merge, reopen, stale relocation | dispatch, convergence rules |
+| `module-stage` | `server/stage.ts` | Review engine | legal stage transitions, resolution decisions, accept-incomplete, conclude | dispatch, rendering, persona contents |
+| `module-drift` | `server/drift.ts` | Drift engine | document discovery, evidence verification, per-document recording, drift report write | deciding what counts as drift, editing code |
+| `module-state` | `server/state.ts` | State | run and scan layout, id validation, atomic JSON load/save, run enumeration | state interpretation, transitions |
+| `module-security` | `server/security.ts` | Security | path confinement, secret exclusion, redaction, byte caps, atomic write primitives, workspace walk | state schemas, tool permissions |
+| `module-types` | `server/types.ts` | Foundation | shared types and exported constants (`Severity`, `ReviewState`, `DriftScanState`, `STAGE_IDS`,…) | behaviour of any kind |
+| `module-text` | `server/text.ts` | Foundation | line and heading helpers, quote search, semantic range resolution, clamping, relocation | filesystem, finding identity |
+| `module-frontmatter` | `server/frontmatter.ts` | Foundation | minimal frontmatter parsing and field accessors | document judgement, a YAML dependency |
+| `module-reports` | `server/reports.ts` | Rendering | pure markdown renderers for round, consolidated, and status reports | writing files, deciding outcomes |
+
+The instruction layer (`skills/*/SKILL.md`: protocol, checkpoints, judgement) and
+the persona layer (`agents/*.md`: role, audit vectors, tone) are prose, not
+modules: no table row, no server spec.
 
 ## Delegation seam
 
