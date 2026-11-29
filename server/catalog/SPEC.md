@@ -13,6 +13,10 @@ Declarative catalog of the eight reviewers and five stages: reviewer ids, stages
 ## Boundary
 
 - Owns: `REVIEWERS`, `STAGES`, stage reviewers, range strategy.
+- The roster mirrors the upstream plugin's `egm-review` stages 5-9
+  (`google/elephant-goldfish-model`) one-for-one. The launch announcement
+  summarizes the same protocol as three checks and fixes no persona count, so
+  eight reviewers here is upstream's number, not an extension of it.
 - Defaults: stage 1 `[zoom_out, inventive_catalyst]` full; stage 2 `[comprehension]` feature; stage 3 `[design, structural, style]`; stage 4 `[zoom_out]` full; stage 5 `[implementation_readiness, codebase_details, style]`.
 - Range accepted as full, H2 heading, quoted phrase, or numeric "10-42".
 

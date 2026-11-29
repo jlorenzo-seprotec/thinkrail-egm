@@ -21,6 +21,23 @@ The agent (the Elephant) keeps the conversation and the design rationale. Review
 The tools own state, parsing, convergence, evidence checks, and report rendering;
 they never write to the reviewed document and never pretend a reviewer ran.
 
+## Provenance
+
+The reference is the upstream plugin ([`google/elephant-goldfish-model`](https://github.com/google/elephant-goldfish-model)),
+not the [launch announcement](https://opensource.googleblog.com/2026/10/introducing-elephant-goldfish-model.html),
+which summarizes the Goldfish Protocol as three checks: a comprehension test, an
+antagonistic review by "multiple Goldfish instances", and an implementation
+readiness go/no-go. The plugin runs those three checks inside five stages: the
+antagonistic review became a critic stage staffed with three distinct personas,
+a zoom-out pass opens the sequence, and a second one precedes the readiness
+check. Comprehension is stage 2 here,
+antagonistic review is stage 3, implementation readiness is stage 5, and the
+article describes no equivalent of the zoom-out stages 1 and 4. The count of
+eight reviewers is upstream's: `agents/` there holds eight reviewer personas plus
+an orchestrator and a synthesizer, and `server/catalog.ts` mirrors the eight
+rosters one-for-one (stages 1-5 here are upstream's stages 5-9). This port
+invents no reviewer and drops none.
+
 ## Problem
 
 A review done in the drafting conversation inherits the author's assumptions. A
