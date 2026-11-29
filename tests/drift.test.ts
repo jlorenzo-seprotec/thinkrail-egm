@@ -79,6 +79,22 @@ test("an explicit scan id never overwrites an existing scan", async () => {
 	);
 });
 
+test("a directory scan takes every markdown file, specs first", async () => {
+	const cwd = await workspace();
+	await write(cwd, "docs/cache.md", SPEC);
+	await write(cwd, "agents/style.md", "---\nname: style\ntools: read\n---\n\n# Style\n\nKeep it short.\n");
+	await write(cwd, "skills/loop/SKILL.md", "# Loop\n\nRun the rounds.\n");
+	await write(cwd, "CHANGELOG.md", "# Changelog\n\n## 1.0.0\n\nFirst release.\n");
+	await write(cwd, ".thinkrail/context/notes.md", "# Notes\n\nGenerated artifacts stay out.\n");
+	await write(cwd, "node_modules/pkg/README.md", "# Dep\n\nDependency readme.\n");
+	const scan = await startDriftScan({ cwd, scope: "." });
+	assert.deepEqual(
+		scan.documents.map((doc) => doc.path),
+		["docs/cache.md", "agents/style.md", "CHANGELOG.md", "skills/loop/SKILL.md"],
+	);
+	assert.deepEqual(scan.documents.map((doc) => doc.kind), ["spec", "document", "document", "document"]);
+});
+
 test("a depth-limited discovery says the scan is incomplete", async () => {
 	const cwd = await workspace();
 	await write(cwd, "docs/cache.md", SPEC);

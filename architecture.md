@@ -232,10 +232,14 @@ overlaps an applied fix from the previous round; the loop stops and asks.
 ## Drift evidence
 
 `spec_drift_scan` is a four-action state machine: `start`, `record`, `finalize`,
-`status`. `start` discovers documents (files with a recognised spec frontmatter
-header, `id` plus `type`, rank first; then README and design documents), bounded
-at 200 discovered documents, with the directory walk asking for 1,201 markdown
-files and keeping 1,200 (the 1,201st marks it truncated), symlink-checked, and freezes the list. `record` accepts exactly one document's findings and re-reads every citation;
+`status`. `start` discovers documents — every markdown file under the scope, with
+files whose header carries a recognised spec frontmatter (`id` plus `type`) ranked
+first, then README, design-shaped paths, and the rest — bounded at 200 discovered
+documents, with the directory walk asking for 1,201 markdown files and keeping
+1,200 (the 1,201st marks it truncated), symlink-checked, and freezes the list.
+Only ignore directories (`.git`, `node_modules`, `.thinkrail`, `dist`, …) and secret
+paths are excluded: a document is never dropped for its name or its shape.
+`record` accepts exactly one document's findings and re-reads every citation;
 re-recording a document replaces that document's earlier findings, so a correction
 must carry the full set:
 

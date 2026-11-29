@@ -114,27 +114,23 @@ export async function startDriftScan(options: DriftStartOptions): Promise<DriftS
 	const seen = new Set<string>();
 	const skips: { path: string; reason: string }[] = [];
 	let truncated = false;
-	const add = async (relPath: string, allowAnyDocument: boolean): Promise<boolean> => {
-		if (seen.has(relPath) || !isDocumentPath(relPath)) return false;
+	const add = async (relPath: string): Promise<void> => {
+		if (seen.has(relPath) || !isDocumentPath(relPath)) return;
 		if (documents.length >= 200) {
 			truncated = true;
-			return false;
+			return;
 		}
 		seen.add(relPath);
 		const doc = await describeDocument(options.cwd, relPath).catch(() => {
 			skips.push({ path: relPath, reason: "unreadable or too large" });
 			return undefined;
 		});
-		if (!doc) return false;
-		// Documents that are not specs still carry claims worth checking, but only
-		// design-shaped prose joins a directory scan; a file scope can add any document.
-		if (!allowAnyDocument && doc.kind === "document") return false;
+		if (!doc) return;
 		documents.push(doc);
-		return true;
 	};
 
 	if (scopeInfo.isFile()) {
-		await add(scope.relPath, true);
+		await add(scope.relPath);
 	} else {
 		// Ask for one more than the limit: exactly 1,200 files are a complete walk,
 		// 1,201 means the walk stopped before the tree was exhausted.
@@ -149,18 +145,16 @@ export async function startDriftScan(options: DriftStartOptions): Promise<DriftS
 			truncated = true;
 			files.length = 1200;
 		}
-		for (const file of files) await add(file.relPath, false);
-		if (documents.length === 0 && files.length > 0) {
+		for (const file of files) await add(file.relPath);
+		if (documents.length === 0) {
 			throw new Error(
-				skips.length > 0
-					? `found ${files.length} markdown file(s) under "${scope.relPath}", but ${skips.length} path(s) could not be walked or read; point the scope at a specific file to scan it anyway`
-					: `found ${files.length} markdown file(s) under "${scope.relPath}", but none is a spec, README, or design document; point the scope at a specific file to scan it anyway`,
+				`found ${files.length} markdown file(s) under "${scope.relPath}", but none could be read: ${skips.length} path(s) skipped`,
 			);
 		}
 	}
 	if (documents.length === 0) {
 		throw new Error(
-			`no markdown documents found under "${scope.relPath}"; point the scope at a file or a directory with specs, README, or design docs`,
+			`no markdown documents found under "${scope.relPath}"; point the scope at a file or a directory containing markdown`,
 		);
 	}
 	documents.sort((a, b) => {

@@ -72,9 +72,10 @@ repeatable way to find specs that no longer match the code.
   ESCALATE / DECLINE decisions in the Elephant context, converges on two
   consecutive clean rounds, stops at five rounds, detects churn, pauses for the
   human between rounds, and resumes in a later session from `.thinkrail/context`.
-- `/skill:spec-drift-report [scope]` discovers specs by walking the scope
-  (files whose frontmatter carries `id` and `type` rank first), and verifies every quoted line and path against
-  the current tree, and writes `<scanId>_DRIFT_REPORT.md` with six drift categories.
+- `/skill:spec-drift-report [scope]` discovers every markdown file in the scope
+  (specs — frontmatter `id` and `type` — rank first), verifies every quoted line
+  and path against the current tree, and writes `<scanId>_DRIFT_REPORT.md` with
+  six drift categories.
 - Running the installer adds the extension to ThinkRail and the personas to the
   pi agent directory. The `goldfish_reviewers` tool reports exactly what is missing.
 

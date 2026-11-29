@@ -17,9 +17,11 @@ every quote and symbol before accepting a finding.
 ## 1. Start
 
 Call `spec_drift_scan` with `action: "start"` and the scope from the arguments (a file or directory;
-default the workspace root). It discovers specs first (frontmatter with `id` + `type`), then README
-and design/ADR/RFC documents, bounded at 200. If the list is large or contains a document the user did
-not intend, confirm the scope before analyzing.
+default the workspace root). A directory contributes every `.md` file the walk reaches, bounded at 200
+documents and ordered specs first (frontmatter with `id` + `type`), then README, then design-shaped
+paths, then the rest. Ignore directories (`.git`, `node_modules`, `.thinkrail`, …) and secret paths are
+never walked. If the list is large or contains a document the user did not intend, confirm the scope
+before analyzing.
 
 Show the document list and the order. Do not batch the analysis to save calls.
 

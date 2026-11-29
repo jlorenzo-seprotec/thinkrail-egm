@@ -527,7 +527,12 @@ export function registerTools(pi: ExtensionAPI, services: ExtensionSessionServic
 			scanId: Type.Optional(
 				Type.String({ description: "Explicit scan id; start refuses an id that already exists instead of overwriting it." }),
 			),
-			scope: Type.Optional(Type.String({ description: "File or directory to scan; default the workspace root." })),
+			scope: Type.Optional(
+				Type.String({
+					description:
+						"File or directory to scan; a directory contributes every .md file the walk reaches. Default the workspace root.",
+				}),
+			),
 			includeUnverified: Type.Optional(
 				Type.Boolean({ description: "Keep unverifiable findings in the report, marked unverified. Defaults to the extension setting." }),
 			),
