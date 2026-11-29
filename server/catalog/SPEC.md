@@ -19,6 +19,9 @@ Declarative catalog of the eight reviewers and five stages: reviewer ids, stages
   eight reviewers here is upstream's number, not an extension of it.
 - Defaults: stage 1 `[zoom_out, inventive_catalyst]` full; stage 2 `[comprehension]` feature; stage 3 `[design, structural, style]`; stage 4 `[zoom_out]` full; stage 5 `[implementation_readiness, codebase_details, style]`.
 - Range accepted as full, H2 heading, quoted phrase, or numeric "10-42".
+- `heilmeier-standard` and `re-implementation-standard` ship with the package but
+  no reviewer attaches them: the brainstorm and draft flows that used them are not
+  ported.
 
 ## Invariants
 

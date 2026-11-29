@@ -18,6 +18,11 @@ Resolve installed read-only reviewer agent definitions and surface their availab
 - Personal agent dirs win over project-wide dirs (pi-subagents precedence).
 - Missing agents errors, never synthesizes.
 - Runtime default to personal agents dir: `~/.pi/agent/agents`.
+- Bundled personas are upstream's text (`google/elephant-goldfish-model`,
+  `agents/*.md`) verbatim, plus a `# ThinkRail adapter` block that states the
+  read-only allowlist, the absent `Mode` parameter, the `Blocker | Major | Minor`
+  vocabulary, and the JSON output contract. Upstream's `Nit` stays in its prose;
+  the adapter maps it to `Minor`.
 
 ## Invariants
 
