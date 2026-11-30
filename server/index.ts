@@ -1,4 +1,4 @@
-import { defineServerExtension } from "@thinkrail/extension-sdk/server";
+import type { ServerExtension } from "@thinkrail/extension-sdk/server";
 import { registerCommands, registerTools } from "./tools.ts";
 
 /**
@@ -9,7 +9,7 @@ import { registerCommands, registerTools } from "./tools.ts";
  * (the Goldfish). What lives here is the deterministic part — state, evidence
  * verification, convergence bookkeeping, and the report writers.
  */
-export default defineServerExtension({
+export default {
 	name: "thinkrail-egm",
 	title: "EGM review",
 	description:
@@ -31,4 +31,4 @@ export default defineServerExtension({
 		},
 	],
 	skillPackages: [".."],
-});
+} satisfies ServerExtension;

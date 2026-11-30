@@ -12,7 +12,7 @@ Export a `ServerExtension` define manifest; wire tools, commands, and skillPacka
 
 ## Boundary
 
-- Owns: `defineServerExtension`, sessionExtensions factory, settings (`showUnverifiedDrift`), `skillPackages: [".."]`.
+- Owns: `ServerExtension` descriptor, sessionExtensions factory, settings (`showUnverifiedDrift`), `skillPackages: [".."]`.
 - Host-facing fields: name, title, server entry, api (1.0) from package, skills.
 - No extra process.
 
